@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PID Tuning Bench – Learn PID Control with 6 Live Simulations | Sharma Engineering &amp; Workshop</title>
+<meta name="description" content="Free interactive PID controller playground: tune Kp, Ki and Kd on six simulated systems (cruise control, DC motor, heater, drone altitude, quadcopter roll, balancing pendulum) and see overshoot, settling time and disturbance rejection live.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://printfile.in/pidTuningBench.html">
+<meta name="theme-color" content="#10131a">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="site.webmanifest">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Sharma Engineering and Workshop"><meta property="og:locale" content="en_IN">
+<meta property="og:url" content="https://printfile.in/pidTuningBench.html"><meta property="og:title" content="PID Tuning Bench – Sharma Engineering &amp; Workshop">
+<meta property="og:description" content="Tune a PID controller on six simulated systems and watch each term at work.">
+<meta property="og:image" content="https://printfile.in/assets/og-image.png"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"PID Tuning Bench","url":"https://printfile.in/pidTuningBench.html","applicationCategory":"EducationalApplication","operatingSystem":"Any (web browser)","description":"Interactive PID controller learning playground with six simulated plants, goals, anti-windup, derivative filtering and feedforward.","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"provider":{"@id":"https://printfile.in/#business","@type":"LocalBusiness","name":"Sharma Engineering and Workshop","telephone":"+919661903040"}}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a lab bench, calm and precise, the plots do the talking
+   IDEA: a chart-recorder plate: the plant on the bench, traces underneath, knobs at the side
+   PICTURE: the live plant (car, motor, heater, drone, quad, pendulum) replayed from the simulation, cursor shared with the plots
+   COLOUR and TYPE: white plate, ink, carmine output trace, prussian setpoint; Literata throughout
+   LAYOUT: exercise row on top; plant + traces left, gains and goals right; theory band below */
+:root{color-scheme:light;--bg:#ffffff;--ink:#10131a;--mut:#5d6472;--line:#e4e6eb;--panel:#f5f6f8;--y:#c1121f;--sp:#0b4f8a;--gh:#a3a9b3;--i:#b7791f;--d:#6b4c9a;--band:rgba(11,79,138,.07);--soil:#eceae4;--car:#c9ced8;--glass:#eef3f9;--ok:#1d6b45}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1217;--ink:#e9ecf1;--mut:#99a1b0;--line:#252a33;--panel:#161a21;--y:#ff5a63;--sp:#6fa8e8;--gh:#5b6270;--i:#e0a84a;--d:#b597e8;--band:rgba(111,168,232,.1);--soil:#1c2029;--car:#3a4150;--glass:#18202c;--ok:#6fcf97}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1217;--ink:#e9ecf1;--mut:#99a1b0;--line:#252a33;--panel:#161a21;--y:#ff5a63;--sp:#6fa8e8;--gh:#5b6270;--i:#e0a84a;--d:#b597e8;--band:rgba(111,168,232,.1);--soil:#1c2029;--car:#3a4150;--glass:#18202c;--ok:#6fcf97}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}.wrap{max-width:1320px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;margin:0 0 8px;font-weight:600;text-wrap:balance}
+h2{font-size:28px;line-height:1.15;margin:0 0 14px;font-weight:600}h3{font-size:17px;margin:0 0 6px;font-weight:600}
+.lede{max-width:70ch;color:var(--mut);margin:0}
+.eq{font-size:clamp(18px,2.2vw,22px);margin:14px 0 0}.eq i{font-style:italic}
+#tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x proximity}
+.tab{flex:none;scroll-snap-align:start;text-align:left;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer;max-width:240px}
+.tab b{display:block;font-weight:600;font-size:16px}.tab small{color:var(--mut);font-size:13px}
+.tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.tab.on small{color:inherit;opacity:.75}
+.ok{font-size:13px;font-weight:400;color:var(--ok)}.tab.on .ok{color:inherit}
+.tab:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--sp);outline-offset:2px}
+.bench{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);grid-template-areas:"pic side" "plots side";gap:18px 28px;align-items:start}
+.picw{grid-area:pic;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:12px}
+#pic{width:100%;height:auto;max-height:260px;display:block}
+.pt{font:13px Literata,Georgia,serif;fill:var(--mut)}
+#ro{display:grid;gap:10px;font-variant-numeric:tabular-nums;white-space:nowrap}#ro span{display:block;font-size:17px}#ro small{display:block;font-size:13px;color:var(--mut)}#ro .yv{color:var(--y);font-weight:600;font-size:22px}
+#plots{grid-area:plots;position:relative;touch-action:pan-y}
+.cap{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:14px;color:var(--mut);margin:10px 0 2px}.cap b{color:var(--ink);font-weight:600;margin-right:auto}
+.k{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.k::before{content:"";width:18px;height:0;border-top:2.5px solid var(--c)}.k.dash::before{border-top-style:dashed}
+canvas{display:block;width:100%;cursor:crosshair}#cy{height:270px}#cu,#ct{height:140px}
+#cur{position:absolute;top:30px;bottom:20px;width:1px;background:var(--ink);opacity:.35;pointer-events:none}
+.side{grid-area:side;display:grid;gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.gain{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;margin-bottom:8px}
+.gain label{font-size:20px;font-weight:600}.gain label span{display:block;font-size:13px;font-weight:400;color:var(--mut)}
+input[type=range]{width:100%;height:44px;accent-color:var(--y)}
+input[type=number]{font:16px Literata,Georgia,serif;width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:7px 0;cursor:pointer}.opt input{width:20px;height:20px;margin:3px 0 0;accent-color:var(--sp);flex:none}
+.opt b{display:block;font-weight:600;font-size:15px}.opt small{display:block;color:var(--mut);font-size:13px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button.b{font:15px Literata,Georgia,serif;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.verdict{font-weight:600;font-size:18px;margin:0 0 10px}.verdict.win{color:var(--ok)}
+#goals{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#goals li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:2px 10px;align-items:baseline;font-size:15px}
+#goals i{width:10px;height:10px;border-radius:50%;background:var(--y);align-self:center}#goals .pass i{background:var(--ok)}
+#goals b{font-variant-numeric:tabular-nums;white-space:nowrap}#goals em{grid-column:2/4;font-style:normal;font-size:13px;color:var(--mut)}
+#extra{font-size:13px;color:var(--mut);margin:12px 0 0}
+#notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;border-top:1px solid var(--line);margin-top:22px;padding-top:20px}
+#notes p,#notes ul{margin:0;font-size:16px}#notes ul{padding-left:1.1em}#notes li{margin-bottom:6px}
+.theory{background:var(--panel);border-top:1px solid var(--line)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.three p{margin:0 0 10px}.term{font-size:22px;font-weight:600}.term.p{color:var(--sp)}.term.i{color:var(--i)}.term.d{color:var(--d)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;margin-top:30px}
+ol{padding-left:1.2em;margin:0}ol li{margin-bottom:8px}
+pre{overflow-x:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:13.5px;line-height:1.5;margin:0}
+dl{margin:0}dt{font-weight:600}dd{margin:0 0 10px;color:var(--mut)}
+.site{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding:12px max(4vw,16px);border-bottom:1px solid var(--line);font-size:15px}.site a{color:var(--ink);text-decoration:none}.site a:hover{text-decoration:underline}.site b{font-weight:600}.site nav{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mut)}.site nav a{color:var(--mut);min-height:44px;display:inline-flex;align-items:center}
+footer.ft{padding:24px max(4vw,16px);font-size:14px;color:var(--mut);border-top:1px solid var(--line)}footer.ft a{color:var(--ink)}
+@media(max-width:980px){.bench{grid-template-columns:minmax(0,1fr);grid-template-areas:"pic" "side" "plots"}}
+@media(max-width:760px){#notes,.three,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.picw{grid-template-columns:minmax(0,1fr)}#ro{grid-template-columns:repeat(2,minmax(0,1fr))}.gain{grid-template-columns:5.5em minmax(0,1fr) 5.5em}#cy{height:220px}}
+</style></head><body>
+<div class="site"><a href="index.html"><b>Sharma Engineering &amp; Workshop</b></a><nav aria-label="Site"><a href="index.html">Home</a><a href="index.html#research">Research (R&amp;D)</a><a href="gravityDoorCloser.html">Door Simulator</a><a href="risingButtHinge.html">Rising Butt Hinge</a></nav></div>
+<header class="band"><div class="wrap">
+<h1>PID tuning bench</h1>
+<p class="lede">Six simulated plants, each with goals to hit. Move the gains and the whole run is recomputed instantly. The plant on the bench replays it, and the three plots show the output, what the controller commanded, and how much each term contributed. Click a plot to scrub through time.</p>
+<p class="eq"><i>u</i>(<i>t</i>) = <span style="color:var(--sp)">K<sub>p</sub>·<i>e</i></span> + <span style="color:var(--i)">K<sub>i</sub>·∫<i>e</i> d<i>t</i></span> + <span style="color:var(--d)">K<sub>d</sub>·d<i>e</i>/d<i>t</i></span>, &nbsp;where <i>e</i> = setpoint − measurement</p>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap">
+<div id="tabs" role="toolbar" aria-label="Exercises"></div>
+<section class="bench">
+ <div class="picw"><svg id="pic" viewBox="0 0 400 240" role="img" aria-label="Animated plant"></svg><div id="ro"></div></div>
+ <div id="plots">
+  <div class="cap"><b id="yname">Output</b><span class="k dash" style="--c:var(--sp)">setpoint</span><span class="k" style="--c:var(--y)">output</span><span class="k" id="ghostkey" style="--c:var(--gh)" hidden>pinned run</span></div>
+  <canvas id="cy"></canvas>
+  <div class="cap"><b id="uname">Controller output</b><span class="k" style="--c:var(--ink)">u</span><span>dotted lines are the limits</span></div>
+  <canvas id="cu"></canvas>
+  <div class="cap"><b>What each term contributes</b><span class="k" style="--c:var(--sp)">P</span><span class="k" style="--c:var(--i)">I</span><span class="k" style="--c:var(--d)">D</span></div>
+  <canvas id="ct"></canvas>
+  <div id="cur"></div>
+ </div>
+ <div class="side">
+  <div class="card"><div id="gains"></div><div id="opts"></div>
+   <div class="btns"><button class="b" id="play">Pause</button><button class="b" id="pin">Pin as reference</button><button class="b" id="reset">Reset</button><button class="b" id="copy">Copy gains as C</button></div></div>
+  <div class="card"><p id="verdict" class="verdict"></p><ul id="goals"></ul><p id="extra"></p></div>
+ </div>
+</section>
+<section id="notes"></section>
+</div></main>
+<section class="band theory"><div class="wrap">
+<h2>How the three terms think</h2>
+<div class="three">
+<div><p class="term p">P looks at the present</p><p>The further you are from the target, the harder it pushes. Steering a bike back to the middle of the lane works like this: a big drift gets a big correction. Its weakness is that it needs some error to produce any output. If the plant needs a steady push just to stay put (drag, gravity, heat loss), P settles for a small permanent gap.</p></div>
+<div><p class="term i">I remembers the past</p><p>It adds up the error over time, so a small gap that stays around keeps growing its output until the gap is gone. Think of setting a shower: still slightly cold, turn a bit more, still cold, a bit more. Its weakness is memory. It keeps pushing after you have arrived, which causes overshoot, and it can "wind up" while the actuator is already maxed out.</p></div>
+<div><p class="term d">D looks ahead</p><p>It reacts to how fast the error is changing. A driver who brakes while approaching a red light, before reaching it, is doing D. It damps oscillation and is essential when the plant has no natural friction, like a drone in the air. Its weakness is that sensor noise changes very fast, so D amplifies it.</p></div>
+</div>
+<div class="two">
+<div><h3>A routine to try on any plant</h3><ol>
+<li>Set Ki and Kd to zero. Raise Kp until the output responds quickly but just starts to ring.</li>
+<li>Add Kd until the ringing settles in one or two swings. If the output gets jittery, turn on the D filter.</li>
+<li>Add Ki slowly until the steady error is gone and disturbances recover in reasonable time.</li>
+<li>Pin the run, change one gain, compare. Change one thing at a time.</li>
+<li>If the actuator spends time at its limit, turn on anti-windup before adding more Ki.</li></ol>
+<p style="margin-top:14px;color:var(--mut)">Ziegler–Nichols formalises steps 1 to 3: find the Kp where the loop oscillates steadily (Ku) and its period (Tu), then use Kp = 0.6 Ku, Ki = 1.2 Ku/Tu, Kd = 0.075 Ku·Tu as a starting point. It is usually aggressive, so treat it as a first guess.</p></div>
+<div><h3>The extras, and the loop this page runs</h3>
+<dl><dt>Anti-windup</dt><dd>When the output is clipped, stop integrating in the direction that makes it worse.</dd><dt>D on measurement</dt><dd>Differentiate −measurement instead of the error. Same damping, no spike when the setpoint jumps.</dd><dt>D filter</dt><dd>A first-order low-pass on the derivative, so noise is not amplified.</dd><dt>Feedforward</dt><dd>If you know the plant, add the output it needs up front. PID then only fixes what the model got wrong.</dd></dl>
+<pre><code>// runs every Ts seconds
+e    = sp - y;
+raw  = dMeas ? -(y - yPrev)/Ts : (e - ePrev)/Ts;
+dF  += (raw - dF) * Ts/(tf + Ts);        // D filter
+uRaw = Kp*e + Ki*I + Kd*(filt ? dF : raw) + ff;
+u    = clamp(uRaw, uMin, uMax);
+if (!(antiWindup && uRaw != u &&
+      sign(e*Ki) == sign(uRaw - u)))
+    I += e*Ts;                            // integrate</code></pre></div>
+</div></div></section>
+<footer class="ft"><div class="wrap">Sharma Engineering and Workshop · Kotwa, East Champaran, Bihar · <a href="tel:+919661903040">+91 96619 03040</a> · <a href="index.html">Back to home</a></div></footer>
+<script>{
+const D2R=Math.PI/180;
+const EX=[
+{id:'cruise',name:'Cruise control',sub:'Holding speed up a hill',unit:'km/h',uName:'Drive force',uUnit:'N',
+ T:70,Ts:0.05,n:2,delay:0,umin:-6000,umax:4000,y0:0,stepAt:1,distAt:30,tf:0.3,noise:0,
+ sp:t=>t<1?0:90,x0:[0,0],out:x=>x[0]*3.6,
+ ff:r=>0.39*(r/3.6)**2+118,
+ f:(x,u,t)=>{const v=x[0];const gr=hill(t);return[(u-0.39*v*Math.abs(v)-118*Math.tanh(v/0.5)-11772*gr)/1200,v]},
+ g:{kp:[0,1500,10,150],ki:[0,300,1,0],kd:[0,1000,10,0]},
+ goals:[['os',3],['ts',15],['ess',0.3],['dist',3]]},
+{id:'motor',name:'DC motor speed',sub:'Fast plant, noisy sensor',unit:'rpm',uName:'Motor voltage',uUnit:'V',
+ T:4,Ts:0.002,n:2,delay:0,umin:-12,umax:12,y0:0,stepAt:0.2,distAt:2,tf:0.01,noise:8,
+ sp:t=>t<0.2?0:800,x0:[0,0],out:x=>x[0],
+ f:(x,u,t)=>[(100*u-x[0]-(t>=2?200:0))/0.25,x[0]*6/40],
+ g:{kp:[0,0.1,0.001,0.005],ki:[0,1,0.005,0],kd:[0,0.004,0.0001,0]},
+ goals:[['os',10],['ts',0.6],['ess',5],['dist',60],['jit',1]]},
+{id:'heater',name:'Room heater',sub:'Slow plant with dead time',unit:'°C',uName:'Heater power',uUnit:'%',
+ T:150,Ts:0.1,n:2,delay:3,umin:0,umax:100,y0:25,stepAt:2,distAt:90,tf:1,noise:0,
+ sp:t=>t<2?25:60,x0:[25],out:x=>x[0],
+ f:(x,u,t)=>[(0.8*u-(x[0]-25)-(t>=90?12:0))/30],
+ g:{kp:[0,20,0.1,2],ki:[0,1,0.005,0],kd:[0,40,0.5,0]},
+ goals:[['os',5],['ts',45],['ess',0.3],['dist',4]]},
+{id:'drone',name:'Drone altitude hold',sub:'Gravity, saturation, windup',unit:'m',uName:'Total thrust',uUnit:'N',
+ T:16,Ts:0.01,n:4,delay:0,umin:0,umax:30,y0:0,stepAt:1,distAt:10,tf:0.05,noise:0.02,
+ sp:t=>t<1?0:5,x0:[0,0],out:x=>x[0],ff:()=>14.715,
+ f:(x,u,t)=>[x[1],(u-0.4*x[1]+(t>=10&&t<10.6?-9:0))/1.5-9.81],
+ post:x=>{if(x[0]<0){x[0]=0;if(x[1]<0)x[1]=0}},
+ g:{kp:[0,25,0.1,6],ki:[0,10,0.05,0],kd:[0,15,0.05,0]},
+ goals:[['os',10],['ts',4],['ess',0.05],['dist',0.5]]},
+{id:'roll',name:'Quadcopter roll',sub:'Double integrator plus motor lag',unit:'°',uName:'Roll torque',uUnit:'%',
+ T:5,Ts:0.004,n:2,delay:0,umin:-100,umax:100,y0:0,stepAt:0.5,distAt:3,tf:0.012,noise:0.4,
+ sp:t=>t<0.5?0:20,x0:[0,0,0],out:x=>x[0]/D2R,
+ f:(x,u,t)=>[x[1],(x[2]-0.01*x[1]+(t>=3&&t<3.08?0.3:0))/0.015,(0.01*u-x[2])/0.03],
+ g:{kp:[0,8,0.05,1],ki:[0,8,0.05,0],kd:[0,0.8,0.005,0]},
+ goals:[['os',10],['ts',0.6],['ess',0.3],['dist',6],['jit',8]]},
+{id:'pend',name:'Balancing pendulum',sub:'Unstable: falls without you',unit:'°',uName:'Pivot torque',uUnit:'%',
+ T:8,Ts:0.005,n:2,delay:0,umin:-100,umax:100,y0:10,stepAt:0,distAt:4,tf:0.015,noise:0,
+ sp:()=>0,x0:[10*D2R,0],out:x=>x[0]/D2R,
+ f:(x,u,t)=>[x[1],19.6*Math.sin(x[0])-0.5*x[1]+0.6*u+(t>=4&&t<4.1?12:0)],
+ post:(x,s)=>{if(Math.abs(x[0])>60*D2R||s.fail){s.fail=1;x[0]=Math.sign(x[0])*90*D2R;x[1]=0}},
+ g:{kp:[0,10,0.05,0.4],ki:[0,5,0.05,0],kd:[0,2,0.01,0]},
+ goals:[['up',0],['os',15],['ts',0.6],['ess',0.2],['dist',3]]}
+];
+function hill(t){if(t<30||t>50)return 0;if(t<33)return 0.06*(t-30)/3;if(t>47)return 0.06*(50-t)/3;return 0.06}
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function simulate(ex,g,o){
+  const Ts=ex.Ts,dt=Ts/ex.n,N=Math.round(ex.T/Ts),rnd=rng(11),q=new Array(Math.round(ex.delay/Ts)).fill(0);
+  const x=ex.x0.slice(),s={fail:0};let I=0,prev=null,df=0;
+  const R={t:[],y:[],r:[],u:[],p:[],i:[],d:[],x:[],fail:0};
+  for(let k=0;k<=N;k++){
+    const t=k*Ts,r=ex.sp(t),yt=ex.out(x),ym=yt+(o.noise&&ex.noise?ex.noise*(rnd()*2-1):0),e=r-ym;
+    const src=o.dMeas?-ym:e,raw=prev===null?0:(src-prev)/Ts;prev=src;
+    df=o.dFilt?df+(raw-df)*Ts/(ex.tf+Ts):raw;
+    const P=g.kp*e,Iv=g.ki*I,D=g.kd*df,F=o.ff&&ex.ff?ex.ff(r):0;
+    const uu=P+Iv+D+F,u=Math.min(ex.umax,Math.max(ex.umin,uu));
+    if(!(o.aw&&uu!==u&&Math.sign(e*g.ki)===Math.sign(uu-u)))I+=e*Ts;
+    R.t.push(t);R.y.push(yt);R.r.push(r);R.u.push(u);R.p.push(P);R.i.push(Iv);R.d.push(D);R.x.push(x.slice());
+    let ua=u;if(q.length){q.push(u);ua=q.shift()}
+    for(let j=0;j<ex.n;j++){const d=ex.f(x,ua,t+j*dt);for(let m=0;m<x.length;m++)x[m]+=d[m]*dt;if(ex.post)ex.post(x,s)}
+  }
+  R.fail=s.fail;return R;
+}
+function metrics(ex,R){
+  const Ts=ex.Ts,N=R.t.length,iS=Math.round(ex.stepAt/Ts)+1,iW=Math.min(N-1,Math.round((ex.distAt??ex.T)/Ts)-1);
+  const rf=R.r[Math.min(iS,N-1)],sp=rf-ex.y0,band=0.02*Math.abs(sp);
+  let t10=null,t90=null,os=0,last=-1;
+  for(let k=iS;k<=iW;k++){const fr=(R.y[k]-ex.y0)/sp;
+    if(t10===null&&fr>=0.1)t10=R.t[k];if(t90===null&&fr>=0.9)t90=R.t[k];
+    os=Math.max(os,(R.y[k]-rf)/sp*100);if(Math.abs(R.y[k]-rf)>band)last=k}
+  const ts=last>=iW?Infinity:(last<0?0:R.t[last+1]-ex.stepAt);
+  const i0=Math.floor(N*0.95);let ess=0;for(let k=i0;k<N;k++)ess+=Math.abs(R.r[k]-R.y[k]);ess/=(N-i0);
+  let dist=0;if(ex.distAt!=null)for(let k=Math.round(ex.distAt/Ts);k<N;k++)dist=Math.max(dist,Math.abs(R.r[k]-R.y[k]));
+  let jit=0;const span=ex.umax-ex.umin;for(let k=i0+1;k<N;k++)jit+=Math.abs(R.u[k]-R.u[k-1]);jit=jit/(N-i0-1)/span*100;
+  let iae=0;for(let k=0;k<N;k++)iae+=Math.abs(R.r[k]-R.y[k])*Ts;
+  return{tr:t10!==null&&t90!==null?t90-t10:Infinity,os,ts,ess,dist,jit,iae,up:R.fail?1:0};
+}
+
+
+const NOTES={
+cruise:{where:'Your car\'s cruise control. You set 90 km/h; the engine computer adjusts throttle so the speed stays there even when the road climbs.',
+ learn:'This is the gentlest plant here, so it is the right place to feel what each term does on its own. With only P, the car never quite reaches 90: to push against drag it needs some force, and P only makes force when there is an error, so a small error has to stay. That leftover gap is steady-state error. At t = 30 s a 6% hill starts. Watch the speed sag and see which term pulls it back.',
+ try:['Raise Kp alone and watch the leftover gap shrink but never vanish.','Add a little Ki. The I trace in the bottom plot slowly grows until it carries the drag force, and the gap closes.','Too much Ki makes the speed overshoot and swing. Find where it starts.','Turn on feedforward. The controller now knows the drag force in advance, so I has much less work to do.']},
+motor:{where:'A robot wheel, a drone ESC holding prop speed, or a CNC spindle. The speed is measured by an encoder that is never perfectly clean.',
+ learn:'This plant is fast and the speed sensor is noisy, which shows the dark side of D. D reacts to how fast the error is changing, and noise changes very fast, so D turns sensor noise into a jittery voltage. At t = 2 s a load is applied to the shaft, like a wheel hitting a carpet.',
+ try:['Tune P and I first. Notice how little D you actually need on a first-order plant.','Add Kd and watch the voltage plot fill with hash. That jitter heats motors and wears gears.','Turn on the D filter and see how much of the jitter goes away.','Compare the load dip with a high Kp and with a high Ki.']},
+heater:{where:'An oven, a 3D printer hot-end, or a geyser. The heat takes about 3 s to reach the sensor, so the controller is always reacting to old news.',
+ learn:'Two lessons. First, dead time: anything you do shows up 3 s late, so aggressive gains make it oscillate. Second, integral windup: the heater is stuck at 100% for a long time while warming up, and all that time I keeps adding up the error. When the room finally reaches 60 °C, the over-filled integrator keeps the heater on and the temperature shoots past. At t = 90 s a window opens and heat starts leaking.',
+ try:['Get a decent response with P and I, then look at the I trace during the warm-up.','Turn on anti-windup. The integrator stops growing while the output is saturated. Compare the overshoot.','Use the "Pin as reference" button before a change, so the old run stays on the plot as a grey ghost.','Push Kp high and watch the dead time cause slow oscillation.']},
+drone:{where:'Altitude hold on any flight controller. The barometer is noisy and gravity pulls down all the time.',
+ learn:'Hovering needs about 14.7 N of thrust even when the error is zero. Something has to provide it: either I, which builds it up slowly, or feedforward, which adds it directly because we know the mass. The motors also have a hard limit of 30 N, so a big climb saturates them and the integrator winds up. At t = 10 s a downdraft pushes the drone down.',
+ try:['With P and D only, the drone hovers below the target. Work out why from the u plot.','Add I and watch the overshoot after the climb. Then try anti-windup.','Turn on feedforward and see how little I is needed.','D on a noisy barometer makes the thrust shake. The D filter matters here.']},
+roll:{where:'The inner attitude loop of a quadcopter. It runs at 250 Hz, and the motors take about 30 ms to change thrust.',
+ learn:'Torque changes the roll rate, and the rate changes the angle, so the plant is two integrators in a row. P alone just makes it swing like a spring, because nothing damps it. D is the damper. The 30 ms motor lag means too much gain still turns the response unstable. A gust hits at t = 3 s. Also watch the derivative kick: when the setpoint jumps, D on error sees an infinite rate and spikes the output.',
+ try:['Start with P only and confirm it just oscillates.','Add D until the swinging dies out. Look at the D trace at t = 0.5 s.','Turn on "D on measurement" and watch the kick at the step disappear.','The gyro is noisy, so add the D filter, then push gains until the motor lag bites.']},
+pend:{where:'Self-balancing robots, Segways, and rockets balancing on their thrust. Left alone, it falls.',
+ learn:'All the other plants were stable: with zero gains they just sat there. This one is unstable, so the default gain is too weak and it falls over. There is a minimum Kp below which gravity wins no matter what. Once it stands, D stops it from wobbling. A push arrives at t = 4 s.',
+ try:['Raise Kp slowly. Find the value where it stops falling and starts wobbling instead.','Add D to calm the wobble.','Very high Kp with little D: stable but nervous. Compare the u plot.','Does I help here at all? Watch the I trace.']}
+};
+const GL={os:['Overshoot','%'],ts:['Settling time (2%)','s'],ess:['Steady error','u'],dist:['Worst error after disturbance','u'],jit:['Output jitter','%'],up:['Stays upright','']};
+const C={sp:'--sp',y:'--y',gh:'--gh',P:'--sp',I:'--i',D:'--d'};
+let store={};try{store=JSON.parse(localStorage.getItem('pidbench')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('pidbench',JSON.stringify(store))}catch(e){}};
+const $=id=>document.getElementById(id);
+let cur=0,R=null,ghost=null,M=null,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now(),kNow=0;
+const st=()=>store[EX[cur].id]||(store[EX[cur].id]={g:Object.fromEntries(Object.entries(EX[cur].g).map(([k,v])=>[k,v[3]])),o:{noise:1}});
+const dec=s=>{const t=String(s);return t.includes('.')?t.split('.')[1].length:0};
+const fmt=(v,d=2)=>!isFinite(v)?'not settled':Math.abs(v)>=1000?v.toFixed(0):v.toFixed(d);
+
+function tabs(){$('tabs').innerHTML=EX.map((e,i)=>`<button class="tab${i===cur?' on':''}" data-i="${i}" aria-pressed="${i===cur}"><b>${e.name}${store[e.id]?.done?' <span class="ok">cleared</span>':''}</b><small>${e.sub}</small></button>`).join('')}
+function controls(){
+  const ex=EX[cur],s=st();
+  $('gains').innerHTML=['kp','ki','kd'].map(k=>{const [lo,hi,stp]=ex.g[k];return`<div class="gain"><label for="r-${k}">K<sub>${k[1]}</sub><span>${{kp:'proportional',ki:'integral',kd:'derivative'}[k]}</span></label><input type="range" id="r-${k}" min="${lo}" max="${hi}" step="${stp}" value="${s.g[k]}"><input type="number" id="n-${k}" min="${lo}" max="${hi}" step="${stp}" value="${s.g[k]}"></div>`}).join('');
+  const opts=[['aw','Anti-windup','I stops growing while the output is saturated'],['dMeas','D on measurement','No spike when the setpoint jumps'],['dFilt','Filter the D term',`Low-pass, ${ex.tf} s time constant`]];
+  if(ex.ff)opts.push(['ff','Feedforward','Add the force the model says is needed']);
+  if(ex.noise)opts.push(['noise','Sensor noise',`±${ex.noise} ${ex.unit} on the measurement`]);
+  $('opts').innerHTML=opts.map(([k,l,h])=>`<label class="opt"><input type="checkbox" id="o-${k}" ${s.o[k]?'checked':''}><span><b>${l}</b><small>${h}</small></span></label>`).join('');
+  const n=NOTES[ex.id];
+  $('notes').innerHTML=`<div><h3>Where you meet this</h3><p>${n.where}</p></div><div><h3>What this one teaches</h3><p>${n.learn}</p></div><div><h3>Experiments</h3><ul>${n.try.map(t=>`<li>${t}</li>`).join('')}</ul></div>`;
+  $('uname').textContent=`${ex.uName} u (${ex.uUnit}), limits ${ex.umin} to ${ex.umax}`;
+  $('yname').textContent=`Output (${ex.unit}) against setpoint`;
+  ghost=null;run();
+}
+function run(){
+  const ex=EX[cur],s=st();R=simulate(ex,s.g,s.o);M=metrics(ex,R);
+  const res=ex.goals.map(([k,v])=>{const val=M[k],ok=val<=v;const [l,un]=GL[k];const u=un==='u'?' '+ex.unit:un==='%'?'%':un==='s'?' s':'';
+    return{ok,html:`<li class="${ok?'pass':'fail'}"><i></i><span>${l}</span><b>${k==='up'?(R.fail?'fell over':'yes'):fmt(val,k==='ts'?2:k==='os'||k==='jit'?1:2)+(isFinite(val)&&k!=='up'?u:'')}</b><em>${k==='up'?'must stay up':'goal ≤ '+v+u}</em></li>`}});
+  const all=res.every(r=>r.ok);
+  $('goals').innerHTML=res.map(r=>r.html).join('');
+  $('verdict').textContent=all?'All goals met. Exercise cleared.':`${res.filter(r=>r.ok).length} of ${res.length} goals met`;
+  $('verdict').className=all?'verdict win':'verdict';
+  if(all&&!s.done){s.done=1;tabs()}
+  $('extra').textContent=`Rise time ${fmt(M.tr)} s · area under |error| ${fmt(M.iae,1)}`;
+  save();draw();
+}
+function plot(cv,lanes,lo,hi,band){
+  const W=cv.clientWidth,H=cv.clientHeight,dp=devicePixelRatio||1;cv.width=W*dp;cv.height=H*dp;
+  const c=cv.getContext('2d');c.setTransform(dp,0,0,dp,0,0);c.clearRect(0,0,W,H);
+  const L=50,Rm=10,T=8,B=20,ex=EX[cur],X=t=>L+t/ex.T*(W-L-Rm),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  const css=getComputedStyle(document.documentElement),ink=css.getPropertyValue('--ink').trim(),mut=css.getPropertyValue('--mut').trim(),ln=css.getPropertyValue('--line').trim();
+  c.font='12px Literata, Georgia, serif';c.fillStyle=mut;c.strokeStyle=ln;c.lineWidth=1;
+  const step=nice((hi-lo)/4);for(let v=Math.ceil(lo/step)*step;v<=hi+1e-9;v+=step){const y=Y(v);c.beginPath();c.moveTo(L,y);c.lineTo(W-Rm,y);c.stroke();c.textAlign='right';c.fillText(+v.toFixed(6)>=1e4?(v/1000)+'k':+v.toFixed(4),L-6,y+4)}
+  const ts=nice(ex.T/(W<520?4:8));c.textAlign='center';for(let t=0;t<=ex.T+1e-9;t+=ts)c.fillText(+t.toFixed(3)+(t===0?' s':''),X(t),H-5);
+  if(band){c.fillStyle=css.getPropertyValue('--band').trim();const y1=Y(band[1]+band[2]),y2=Y(band[1]-band[2]);c.fillRect(X(band[0]),y1,W-Rm-X(band[0]),y2-y1)}
+  c.save();c.beginPath();c.rect(L,T,W-L-Rm,H-T-B);c.clip();
+  for(const l of lanes){if(!l.d)continue;c.strokeStyle=l.c==='ink'?ink:css.getPropertyValue(l.c).trim();c.lineWidth=l.w||1.6;c.setLineDash(l.dash||[]);c.globalAlpha=l.a||1;c.beginPath();
+    const n=l.d.length,sk=Math.max(1,Math.floor(n/(W*2)));for(let k=0;k<n;k+=sk){const x=X(R.t[k]),y=Y(Math.max(lo-(hi-lo),Math.min(hi+(hi-lo),l.d[k])));k?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}
+  c.restore();c.setLineDash([]);c.globalAlpha=1;
+  if(lanes.lim){c.strokeStyle=mut;c.setLineDash([3,4]);for(const v of lanes.lim){c.beginPath();c.moveTo(L,Y(v));c.lineTo(W-Rm,Y(v));c.stroke()}c.setLineDash([])}
+}
+function nice(x){const p=10**Math.floor(Math.log10(x)),m=x/p;return(m<1.5?1:m<3.5?2:m<7.5?5:10)*p}
+function draw(){
+  if(!R)return;const ex=EX[cur];
+  let lo=Infinity,hi=-Infinity;for(const a of[R.y,R.r,ghost&&ghost.y])if(a)for(const v of a){if(v<lo)lo=v;if(v>hi)hi=v}
+  if(ex.id==='pend'){lo=Math.max(lo,-30);hi=Math.min(hi,30)}
+  const pad=(hi-lo||1)*0.08;const rf=ex.sp(ex.T);
+  plot($('cy'),[{d:ghost&&ghost.y,c:C.gh,w:2,a:.8},{d:R.r,c:C.sp,dash:[6,4],w:1.4},{d:R.y,c:C.y,w:2}],lo-pad,hi+pad,[ex.stepAt,rf,Math.abs(rf-ex.y0)*0.02]);
+  const up=(ex.umax-ex.umin)*0.08,ul=[{d:ghost&&ghost.u,c:C.gh,a:.8},{d:R.u,c:'ink',w:1.4}];ul.lim=[ex.umin,ex.umax];
+  plot($('cu'),ul,ex.umin-up,ex.umax+up);
+  let m=0;for(const a of[R.p,R.i,R.d])for(const v of a)m=Math.max(m,Math.abs(v));m=Math.min(m||1,1.5*Math.max(Math.abs(ex.umin),Math.abs(ex.umax)))*1.08;
+  plot($('ct'),[{d:R.p,c:C.P},{d:R.i,c:C.I},{d:R.d,c:C.D,w:1.2}],-m,m);
+}
+function pic(k){
+  const ex=EX[cur],x=R.x[k],y=R.y[k],u=R.u[k],r=R.r[k],uf=(u-ex.umin)/(ex.umax-ex.umin);let s='';
+  const gnd='<rect x="0" y="206" width="400" height="34" fill="var(--soil)"/>';
+  if(ex.id==='cruise'){const gr=hill(R.t[k])*4,a=-Math.atan(gr)/D2R,off=-(x[1]*6%40);
+    s=`<g transform="rotate(${a} 200 200)"><rect x="-200" y="200" width="800" height="120" fill="var(--soil)"/><line x1="-200" y1="200" x2="600" y2="200" stroke="var(--ink)" stroke-width="2"/>${Array.from({length:22},(_,i)=>`<rect x="${-200+i*40+off}" y="212" width="20" height="3" fill="var(--mut)"/>`).join('')}
+    <g transform="translate(150 152)"><path d="M0 34 L8 14 L40 6 L78 6 L104 20 L120 24 L120 38 L0 38Z" fill="var(--car)"/><path d="M44 10 L74 10 L92 21 L44 21Z" fill="var(--glass)"/>${[22,96].map(cx=>`<g transform="translate(${cx} 38) rotate(${x[1]*60%360})"><circle r="11" fill="var(--ink)"/><circle r="4" fill="var(--bg)"/><rect x="-1" y="-10" width="2" height="7" fill="var(--bg)"/></g>`).join('')}${u>0?`<path d="M-4 30 l-${8+uf*30} -3 l0 6Z" fill="var(--mut)" opacity=".5"/>`:''}</g></g>
+    <text x="16" y="28" class="pt">${gr>0?'hill '+(hill(R.t[k])*100).toFixed(0)+'% grade (drawn steeper)':'flat road'}</text>`}
+  else if(ex.id==='motor'){const a=x[1]%360;
+    s=`<rect x="70" y="80" width="110" height="80" rx="8" fill="var(--car)"/><rect x="180" y="114" width="44" height="12" fill="var(--mut)"/><g transform="translate(290 120) rotate(${a})"><circle r="70" fill="var(--glass)" stroke="var(--ink)" stroke-width="2"/>${[0,90,180,270].map(d=>`<rect x="-3" y="-66" width="6" height="58" fill="var(--ink)" transform="rotate(${d})"/>`).join('')}<circle r="12" fill="var(--y)"/></g><text x="16" y="228" class="pt">disk drawn 40× slower than real</text>`}
+  else if(ex.id==='heater'){const h=Math.max(0,Math.min(1,(y-20)/85)),col=`hsl(${210-h*210} 70% 48%)`,fl=uf*46;
+    s=`<rect x="90" y="40" width="150" height="140" rx="10" fill="var(--glass)" stroke="var(--ink)" stroke-width="2"/><rect x="96" y="${46+128*(1-h)}" width="138" height="${128*h}" rx="6" fill="${col}" opacity=".85"/>
+    <rect x="290" y="30" width="18" height="150" rx="9" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"/><rect x="294" y="${36+140*(1-h)}" width="10" height="${140*h}" rx="5" fill="var(--y)"/><circle cx="299" cy="186" r="13" fill="var(--y)"/>
+    <line x1="284" y1="${36+140*(1-(r-20)/85)}" x2="320" y2="${36+140*(1-(r-20)/85)}" stroke="var(--sp)" stroke-width="2" stroke-dasharray="4 3"/>
+    ${fl>2?`<path d="M130 ${222} q15 -${fl} 35 -${fl*1.2} q20 ${fl*.3} 35 ${fl*1.2}Z" fill="#e8590c" opacity=".9"/>`:''}<rect x="110" y="222" width="110" height="8" fill="var(--ink)"/>${R.t[k]>=90?'<text x="16" y="28" class="pt">window open, heat leaking</text>':''}`}
+  else if(ex.id==='drone'){const yy=200-y*24,ry=200-r*24,pw=6+uf*22,dn=R.t[k]>=10&&R.t[k]<10.6;
+    s=`${gnd}${Array.from({length:9},(_,i)=>`<line x1="40" x2="48" y1="${200-i*24}" y2="${200-i*24}" stroke="var(--mut)"/><text x="34" y="${204-i*24}" class="pt" text-anchor="end">${i}</text>`).join('')}<text x="56" y="16" class="pt">altitude, m</text>
+    <line x1="60" x2="390" y1="${ry}" y2="${ry}" stroke="var(--sp)" stroke-dasharray="6 4" stroke-width="1.5"/>
+    <g transform="translate(220 ${yy-8})"><rect x="-34" y="-3" width="68" height="6" rx="3" fill="var(--ink)"/><rect x="-12" y="-8" width="24" height="14" rx="4" fill="var(--car)"/>${[-34,34].map(px=>`<ellipse cx="${px}" cy="-7" rx="${pw}" ry="2.5" fill="var(--y)" opacity=".8"/><rect x="${px-2}" y="-7" width="4" height="6" fill="var(--ink)"/>`).join('')}<rect x="-14" y="6" width="3" height="8" fill="var(--ink)"/><rect x="11" y="6" width="3" height="8" fill="var(--ink)"/></g>
+    ${dn?`<g fill="var(--mut)">${[170,220,270].map(ax=>`<path d="M${ax} ${yy-60} v24 l-5 -6 m5 6 l5 -6" stroke="var(--mut)" stroke-width="2" fill="none"/>`).join('')}</g><text x="300" y="28" class="pt">downdraft</text>`:''}`}
+  else if(ex.id==='roll'){const a=y,ra=r,tq=x[2];
+    s=`<line x1="200" y1="120" x2="${200+170*Math.cos(ra*D2R)}" y2="${120+170*Math.sin(ra*D2R)}" stroke="var(--sp)" stroke-dasharray="6 4" stroke-width="1.5"/><line x1="200" y1="120" x2="${200-170*Math.cos(ra*D2R)}" y2="${120-170*Math.sin(ra*D2R)}" stroke="var(--sp)" stroke-dasharray="6 4" stroke-width="1.5"/>
+    <g transform="translate(200 120) rotate(${a})"><rect x="-120" y="-4" width="240" height="8" rx="4" fill="var(--ink)"/><rect x="-26" y="-14" width="52" height="28" rx="6" fill="var(--car)"/>${[-120,120].map((px,i)=>{const th=Math.max(4,30+(i?1:-1)*tq*60);return`<rect x="${px-6}" y="-16" width="12" height="12" rx="2" fill="var(--ink)"/><ellipse cx="${px}" cy="-18" rx="34" ry="3" fill="var(--y)" opacity=".7"/><path d="M${px} -24 v-${th}" stroke="var(--y)" stroke-width="3"/><path d="M${px-5} ${-18-th} l5 -8 l5 8Z" fill="var(--y)"/>`}).join('')}</g><text x="16" y="228" class="pt">front view, arrows show motor thrust</text>${R.t[k]>=3&&R.t[k]<3.15?'<text x="300" y="28" class="pt">gust</text>':''}`}
+  else{const a=y;s=`${gnd}<line x1="200" y1="196" x2="200" y2="30" stroke="var(--sp)" stroke-dasharray="6 4" stroke-width="1.5"/><g transform="translate(200 196) rotate(${a})"><rect x="-4" y="-160" width="8" height="160" rx="4" fill="${R.fail&&Math.abs(a)>59?'var(--mut)':'var(--ink)'}"/><circle cy="-164" r="16" fill="var(--y)"/></g><rect x="160" y="190" width="80" height="16" rx="3" fill="var(--car)"/><circle cx="200" cy="196" r="7" fill="var(--ink)"/>${R.fail&&Math.abs(a)>59?'<text x="16" y="28" class="pt">fell over</text>':''}${R.t[k]>=4&&R.t[k]<4.4?'<text x="300" y="28" class="pt">push</text>':''}`}
+  $('pic').innerHTML=s;
+  $('ro').innerHTML=`<span><small>time</small>${R.t[k].toFixed(2)} s</span><span><small>setpoint</small>${fmt(r,1)} ${ex.unit}</span><span class="yv"><small>output</small>${fmt(y,1)} ${ex.unit}</span><span><small>${ex.uName.toLowerCase()}</small>${fmt(u,1)} ${ex.uUnit}</span>`;
+  const cv=$('cy'),W=cv.clientWidth;$('cur').style.left=(50+R.t[k]/ex.T*(W-60))+'px';
+}
+function loop(now){if(R){const ex=EX[cur],play=Math.min(12,Math.max(6,ex.T/8));if(playing)kNow=Math.floor((Math.max(0,now-t0)/1000%play)/play*R.t.length);pic(Math.max(0,Math.min(kNow,R.t.length-1)))}requestAnimationFrame(loop)}
+function setG(k,v){const ex=EX[cur],[lo,hi,stp]=ex.g[k];v=Math.max(lo,Math.min(hi,+v||0));st().g[k]=v;$('r-'+k).value=v;if(document.activeElement!==$('n-'+k))$('n-'+k).value=+v.toFixed(dec(stp));run()}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;cur=+b.dataset.i;tabs();controls();t0=performance.now()});
+$('gains').addEventListener('input',e=>{const id=e.target.id;if(!id)return;const k=id.slice(2);if(id[0]==='r')$('n-'+k).value=e.target.value;setG(k,e.target.value)});
+$('gains').addEventListener('change',e=>{const k=e.target.id.slice(2);if(e.target.type==='number')e.target.value=st().g[k]});
+$('opts').addEventListener('change',e=>{st().o[e.target.id.slice(2)]=e.target.checked?1:0;run()});
+$('pin').onclick=()=>{ghost={y:R.y.slice(),u:R.u.slice()};$('ghostkey').hidden=false;draw()};
+$('reset').onclick=()=>{const ex=EX[cur];store[ex.id]={g:Object.fromEntries(Object.entries(ex.g).map(([k,v])=>[k,v[3]])),o:{noise:1},done:st().done};controls();$('ghostkey').hidden=true};
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';if(playing)t0=performance.now()-kNow/R.t.length*Math.min(12,Math.max(6,EX[cur].T/8))*1000};
+$('copy').onclick=async()=>{const s=st(),ex=EX[cur];const txt=`// ${ex.name}\nfloat Kp = ${s.g.kp}f, Ki = ${s.g.ki}f, Kd = ${s.g.kd}f;  // Ts = ${ex.Ts} s`;try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked'}setTimeout(()=>$('copy').textContent='Copy gains as C',1500)};
+$('plots').addEventListener('pointerdown',e=>{const W=$('cy').clientWidth,f=(e.clientX-$('cy').getBoundingClientRect().left-50)/(W-60);if(f<0||f>1)return;playing=false;$('play').textContent='Play';kNow=Math.floor(f*(R.t.length-1))});
+const ro=new ResizeObserver(()=>draw());ro.observe($('plots'));
+new MutationObserver(()=>draw()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+$('play').textContent=playing?'Pause':'Play';
+tabs();controls();requestAnimationFrame(loop);
+
+}</script>
+</body></html>
